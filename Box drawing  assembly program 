@@ -1,0 +1,77 @@
+MAIN_LOOP)
+    // Check keyboard memory map (RAM[24576])
+    @KBD
+    D=M
+    @SET_WHITE
+    D;JEQ          // If KBD == 0 (no key pressed), color = 0 (white)
+
+(SET_BLACK)
+    @color
+    M=-1           // -1 (0xFFFF) turns all 16 pixels in a word black
+    @DRAW_INIT
+    0;JMP
+
+(SET_WHITE)
+    @color
+    M=0            // 0 (0x0000) turns all 16 pixels in a word white
+
+(DRAW_INIT)
+    // Compute starting screen address: SCREEN (16384) + 43 * 32 (1376) = 17760
+    @17760
+    D=A
+    @rowPtr
+    M=D            // rowPtr points to the first word of the current row
+
+    @20
+    D=A
+    @rowsLeft
+    M=D            // rowsLeft = 20 rows tall
+
+(ROW_LOOP)
+    @rowsLeft
+    D=M
+    @MAIN_LOOP
+    D;JEQ          // Finished all 20 rows, return to poll keyboard
+
+    // Draw 4 consecutive words (64 pixels wide) in the current row
+    @rowPtr
+    D=M
+    @wordPtr
+    M=D            // wordPtr = rowPtr
+
+    @4
+    D=A
+    @wordsLeft
+    M=D            // wordsLeft = 4 words per row
+
+(COL_LOOP)
+    @wordsLeft
+    D=M
+    @NEXT_ROW
+    D;JEQ          // Finished 4 words in this row
+
+    // Paint the 16-pixel word at wordPtr with @color
+    @color
+    D=M
+    @wordPtr
+    A=M
+    M=D
+
+    // Advance wordPtr to next 16-pixel word (+1) and decrement wordsLeft
+    @wordPtr
+    M=M+1
+    @wordsLeft
+    M=M-1
+    @COL_LOOP
+    0;JMP
+
+(NEXT_ROW)
+    // Advance rowPtr to the next screen row (+32 words) and decrement rowsLeft
+    @32
+    D=A
+    @rowPtr
+    M=M+D
+    @rowsLeft
+    M=M-1
+    @ROW_LOOP
+    0;JMP
